@@ -421,28 +421,42 @@
     }
 
     function launchConfetti() {
-        const canvas = document.getElementById("confettiCanvas");
-        const ctx = canvas.getContext("2d");
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-        const pieces = Array.from({length: 100}, () => ({
-            x: Math.random() * canvas.width,
-            y: Math.random() * canvas.height - canvas.height,
-            size: Math.random() * 8 + 4,
-            speed: Math.random() * 4 + 2,
-            color: `hsl(${Math.random() * 360}, 80%, 60%)`
-        }));
-        function update() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            pieces.forEach(p => {
-                p.y += p.speed;
-                ctx.fillStyle = p.color;
-                ctx.fillRect(p.x, p.y, p.size, p.size);
-            });
-            if (pieces[0].y < canvas.height + 100) requestAnimationFrame(update);
-        }
-        update();
+    const canvas = document.getElementById("confettiCanvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const pieces = Array.from({length: 100}, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height - canvas.height,
+        size: Math.random() * 8 + 4,
+        speed: Math.random() * 4 + 2,
+        color: `hsl(${Math.random() * 360}, 80%, 60%)`
+    }));
+
+    let animationId; // Track the animation frame
+
+    function update() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+            p.y += p.speed;
+            // Wrap pieces back to the top during the 5 seconds
+            if (p.y > canvas.height) p.y = -20; 
+            
+            ctx.fillStyle = p.color;
+            ctx.fillRect(p.x, p.y, p.size, p.size);
+        });
+        animationId = requestAnimationFrame(update);
     }
+
+    update();
+
+    // Stop the animation and clear the canvas after 5 seconds
+    setTimeout(() => {
+        cancelAnimationFrame(animationId);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }, 5000);
+}
 
     function playSound() {
         new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg").play().catch(() => {});
