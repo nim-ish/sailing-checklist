@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sailboat Pre-Departure Checklist</title>
+
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to bottom, #001f2f, #003f5c);
+            color: white;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 700px;
+            background: #012a3a;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 22px;
+        }
+
+        .section h2 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            margin-bottom: 8px;
+            padding: 10px;
+            border-radius: 6px;
+            transition: background 0.3s ease, transform 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid transparent;
+        }
+
+        li:hover {
+            background: rgba(255,255,255,0.08);
+            transform: translateX(4px);
+        }
+
+        /* Critical Task Styling */
+        li.critical {
+            border: 2px solid #ff6b6b;
+            background: rgba(255, 107, 107, 0.15);
+        }
+
+        .task-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .remove-btn {
+            background: transparent;
+            border: none;
+            color: #ff6b6b;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .critical-btn {
+            background: transparent;
+            border: none;
+            color: #ffcc00;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        input[type="checkbox"]:checked + label {
+            text-decoration: line-through;
+            opacity: 0.6;
+        }
+
+        .progress-container {
+            background: rgba(255,255,255,0.2);
+            border-radius: 20px;
+            overflow: hidden;
+            height: 14px;
+            margin-top: 5px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(to right, #00b4d8, #48cae4);
+            transition: width 0.4s ease;
+        }
+
+        .button-row {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        button.main-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            background: #00b4d8;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+        }
+
+        button.main-btn:hover {
+            background: #48cae4;
+        }
+
+        #resetButton {
+            background: #e63946;
+        }
+
+        .add-task-container {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .add-task-container input {
+            flex: 1;
+            padding: 8px;
+            border-radius: 5px;
+            border: none;
+        }
+
+        .ready-message {
+            text-align: center;
+            margin-top: 20px;
+            font-weight: bold;
+            color: #90ee90;
+            display: none;
+        }
+
+        .timestamp {
+            text-align: center;
+            font-size: 13px;
+            margin-top: 8px;
+            opacity: 0.8;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .captain-container {
+            text-align: center;
+            margin-top: 15px;
+        }
+
+        .captain-container input {
+            padding: 8px;
+            border-radius: 6px;
+            border: none;
+            width: 80%;
+            max-width: 300px;
+        }
+
+        .collapsible {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .toggle-icon {
+            transition: transform 0.3s ease;
+        }
+
+        .section.collapsed ul,
+        .section.collapsed .add-task-container,
+        .section.collapsed .progress-container {
+            display: none;
+        }
+
+        .section.collapsed .toggle-icon {
+            transform: rotate(-90deg);
+        }
+
+        @media print {
+            body { background: white; color: black; }
+            .container { box-shadow: none; background: white; width: 100%; max-width: 100%; }
+            button, .remove-btn, .critical-btn, .add-task-container, canvas, .captain-container, .button-row { display: none !important; }
+            #printCaptain { display: block !important; text-align: center; font-size: 18px; margin-bottom: 20px; color: black; }
+            li.critical { border: 1px solid black; font-weight: bold; }
+        }
+
+        #printCaptain { display: none; }
+    </style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<div class="container">
+    <h1>⚓ Sailboat Pre-Departure Checklist</h1>
+
+    <div class="progress-container" style="height: 20px; margin-bottom: 10px;">
+        <div class="progress-bar" id="globalBar"></div>
+    </div>
+
+    <div class="button-row">
+        <button class="main-btn" id="toggleButton">Select All</button>
+        <button class="main-btn" onclick="exportPDF()">Export PDF</button>
+        <button class="main-btn" id="resetButton">Reset List</button>
+    </div>
+
+    <div class="captain-container">
+        <input type="text" id="captainName" placeholder="Captain's Name">
+    </div>
+    <div id="printCaptain"></div>
+
+    <div class="section" data-section="Weather & Route Planning">
+        <h2 class="collapsible"><span>🌦 Weather & Route Planning</span><span class="toggle-icon">▼</span></h2>
+        <div class="progress-container"><div class="progress-bar"></div></div>
+        <ul></ul>
+        <div class="add-task-container"><input type="text" placeholder="Add task..."><button class="main-btn add-btn">Add</button></div>
+    </div>
+
+    <div class="section" data-section="Boat & Rigging">
+        <h2 class="collapsible"><span>⛵ Boat & Rigging</span><span class="toggle-icon">▼</span></h2>
+        <div class="progress-container"><div class="progress-bar"></div></div>
+        <ul></ul>
+        <div class="add-task-container"><input type="text" placeholder="Add task..."><button class="main-btn add-btn">Add</button></div>
+    </div>
+
+    <div class="section" data-section="Engine & Systems">
+        <h2 class="collapsible"><span>⚙ Engine & Systems</span><span class="toggle-icon">▼</span></h2>
+        <div class="progress-container"><div class="progress-bar"></div></div>
+        <ul></ul>
+        <div class="add-task-container"><input type="text" placeholder="Add task..."><button class="main-btn add-btn">Add</button></div>
+    </div>
+
+    <div class="section" data-section="Safety & Navigation">
+        <h2 class="collapsible"><span>🦺 Safety & Navigation</span><span class="toggle-icon">▼</span></h2>
+        <div class="progress-container"><div class="progress-bar"></div></div>
+        <ul></ul>
+        <div class="add-task-container"><input type="text" placeholder="Add task..."><button class="main-btn add-btn">Add</button></div>
+    </div>
+
+    <div class="ready-message" id="readyMessage">
+        🚀 Ready to Sail!
+        <div class="timestamp" id="timestamp"></div>
+    </div>
+</div>
+
+<script>
+    const globalBar = document.getElementById('globalBar');
+    const toggleButton = document.getElementById('toggleButton');
+    const resetButton = document.getElementById('resetButton');
+    const readyMessage = document.getElementById('readyMessage');
+    const timestamp = document.getElementById('timestamp');
+    const captainInput = document.getElementById('captainName');
+    let completedOnce = false;
+
+    // Default Tasks
+    const defaultData = {
+        captain: "",
+        sections: [
+            { category: "Weather & Route Planning", tasks: [{text: "Check Marine Forecasts", checked: false, critical: false}, {text: "Study Tide and Current", checked: false, critical: false}, {text: "Identify \"Bolt Holes\"", checked: false, critical: false}, {text: "File a Float Plan", checked: false, critical: false}] },
+            { category: "Boat & Rigging", tasks: [{text: "Inspect Standing Rigging", checked: false, critical: false}, {text: "Check Running Rigging", checked: false, critical: false}, {text: "Secure Hatches", checked: false, critical: false}, {text: "Prep the Anchor", checked: false, critical: false}] },
+            { category: "Engine & Systems", tasks: [{text: "Fluid Check", checked: false, critical: false}, {text: "Cooling System", checked: false, critical: false}, {text: "Electrical Check", checked: false, critical: false}, {text: "Bilge Test", checked: false, critical: false}] },
+            { category: "Safety & Navigation", tasks: [{text: "Life Jackets (PFDs)", checked: false, critical: true}, {text: "Radio and GPS", checked: false, critical: false}, {text: "Emergency Gear", checked: false, critical: true}, {text: "Charts and Data", checked: false, critical: false}] }
+        ]
+    };
+
+    function saveToLocalStorage() {
+        const data = { captain: captainInput.value, sections: [] };
+        document.querySelectorAll('[data-section]').forEach(section => {
+            const tasks = [];
+            section.querySelectorAll('li').forEach(li => {
+                tasks.push({
+                    text: li.querySelector('label').textContent,
+                    checked: li.querySelector('input').checked,
+                    critical: li.classList.contains('critical')
+                });
+            });
+            data.sections.push({ category: section.dataset.section, tasks: tasks });
+        });
+        localStorage.setItem('sailboatChecklist', JSON.stringify(data));
+    }
+
+    function renderTask(ul, task) {
+        const li = document.createElement('li');
+        if (task.critical) li.classList.add('critical');
+        li.innerHTML = `
+            <div class="task-left">
+                <input type="checkbox" ${task.checked ? 'checked' : ''}>
+                <label>${task.text}</label>
+            </div>
+            <div class="action-btns">
+                <button class="critical-btn" title="Toggle Critical">⭐</button>
+                <button class="remove-btn">✖</button>
+            </div>
+        `;
+        ul.appendChild(li);
+    }
+
+    function loadFromLocalStorage() {
+        const saved = localStorage.getItem('sailboatChecklist');
+        const data = saved ? JSON.parse(saved) : defaultData;
+        captainInput.value = data.captain || "";
+
+        document.querySelectorAll('[data-section]').forEach((section, index) => {
+            const ul = section.querySelector('ul');
+            ul.innerHTML = "";
+            const sectionData = data.sections[index];
+            if (sectionData) {
+                sectionData.tasks.forEach(task => renderTask(ul, task));
+            }
+        });
+        updateAll();
+    }
+
+    function updateAll() {
+        const checkboxes = document.querySelectorAll('input[type="checkbox"]');
+        const checked = document.querySelectorAll('input[type="checkbox"]:checked').length;
+        const total = checkboxes.length;
+        const percent = total === 0 ? 0 : Math.round((checked / total) * 100);
+
+        globalBar.style.width = percent + "%";
+        toggleButton.textContent = (checked === total && total !== 0) ? "Deselect All" : "Select All";
+
+        document.querySelectorAll('[data-section]').forEach(section => {
+            const sBoxes = section.querySelectorAll('input[type="checkbox"]');
+            const sChecked = section.querySelectorAll('input[type="checkbox"]:checked').length;
+            const sPercent = sBoxes.length === 0 ? 0 : Math.round((sChecked / sBoxes.length) * 100);
+            section.querySelector('.progress-bar').style.width = sPercent + "%";
+        });
+
+        if (percent === 100 && total !== 0 && !completedOnce) {
+            completedOnce = true;
+            readyMessage.style.display = "block";
+            timestamp.textContent = "Completed at: " + new Date().toLocaleTimeString();
+            launchConfetti();
+            playSound();
+        } else if (percent < 100) {
+            readyMessage.style.display = "none";
+            completedOnce = false;
+        }
+        saveToLocalStorage();
+    }
+
+    // Event Listeners
+    toggleButton.addEventListener('click', () => {
+        const boxes = document.querySelectorAll('input[type="checkbox"]');
+        const allChecked = Array.from(boxes).every(b => b.checked);
+        boxes.forEach(b => b.checked = !allChecked);
+        updateAll();
+    });
+
+    resetButton.addEventListener('click', () => {
+        if (confirm("Reset everything to defaults?")) {
+            localStorage.removeItem('sailboatChecklist');
+            location.reload();
+        }
+    });
+
+    captainInput.addEventListener('input', saveToLocalStorage);
+
+    document.addEventListener('change', e => {
+        if (e.target.type === "checkbox") updateAll();
+    });
+
+    document.addEventListener('click', e => {
+        if (e.target.classList.contains('remove-btn')) {
+            e.target.closest('li').remove();
+            updateAll();
+        }
+        if (e.target.classList.contains('critical-btn')) {
+            e.target.closest('li').classList.toggle('critical');
+            updateAll();
+        }
+        if (e.target.classList.contains('add-btn')) {
+            const section = e.target.closest('.section');
+            const input = section.querySelector('input[type="text"]');
+            if (input.value.trim()) {
+                renderTask(section.querySelector('ul'), {text: input.value, checked: false, critical: false});
+                input.value = "";
+                updateAll();
+            }
+        }
+        if (e.target.closest('.collapsible')) {
+            e.target.closest('.section').classList.toggle('collapsed');
+        }
+    });
+
+    function exportPDF() {
+        document.getElementById("printCaptain").innerText = captainInput.value ? "Captain: " + captainInput.value : "";
+        window.print();
+    }
+
+    function launchConfetti() {
+        const canvas = document.getElementById("confettiCanvas");
+        const ctx = canvas.getContext("2d");
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const pieces = Array.from({length: 100}, () => ({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height - canvas.height,
+            size: Math.random() * 8 + 4,
+            speed: Math.random() * 4 + 2,
+            color: `hsl(${Math.random() * 360}, 80%, 60%)`
+        }));
+        function update() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            pieces.forEach(p => {
+                p.y += p.speed;
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+            });
+            if (pieces[0].y < canvas.height + 100) requestAnimationFrame(update);
+        }
+        update();
+    }
+
+    function playSound() {
+        new Audio("https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg").play().catch(() => {});
+    }
+
+    loadFromLocalStorage();
+</script>
+
+</body>
+</html>
